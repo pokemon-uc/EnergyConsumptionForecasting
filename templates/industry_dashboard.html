@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>🏭 Industry Energy Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+    margin:0;
+    font-family:'Segoe UI',sans-serif;
+    background: linear-gradient(135deg,#141e30,#243b55);
+    color:white;
+}
+
+.container{
+    width:90%;
+    margin:auto;
+    text-align:center;
+    padding-top:40px;
+}
+
+h1{
+    font-size:40px;
+    animation: glow 2s infinite alternate;
+}
+
+@keyframes glow{
+    from{ text-shadow:0 0 10px #00eaff;}
+    to{ text-shadow:0 0 25px #00eaff;}
+}
+
+.card-container{
+    display:flex;
+    justify-content:space-around;
+    flex-wrap:wrap;
+    gap:20px;
+    margin-top:30px;
+}
+
+.card{
+    width:220px;
+    padding:20px;
+    border-radius:15px;
+    background: rgba(0,0,0,0.5);
+    box-shadow:0 0 20px rgba(0,0,0,0.6);
+    transition:0.3s;
+}
+
+.card:hover{
+    transform:scale(1.08);
+}
+
+.value{
+    font-size:22px;
+    font-weight:bold;
+}
+
+.chart-box{
+    width:80%;
+    margin:30px auto;
+    background: rgba(0,0,0,0.5);
+    padding:20px;
+    border-radius:15px;
+}
+
+.insight{
+    margin-top:20px;
+    padding:15px;
+    background: rgba(255,255,255,0.1);
+    border-radius:10px;
+    font-size:16px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🏭 Industry Energy Dashboard</h1>
+
+<div class="card-container">
+
+<div class="card">
+<h3>🏭 Industry ID</h3>
+<div class="value" id="industryId"></div>
+</div>
+
+<div class="card">
+<h3>📍 Area</h3>
+<div class="value" id="area"></div>
+</div>
+
+<div class="card">
+<h3>⚡ Current Usage</h3>
+<div class="value" id="current"></div>
+</div>
+
+<div class="card">
+<h3>🔮 Predicted Usage</h3>
+<div class="value" id="predicted"></div>
+</div>
+
+<div class="card">
+<h3>💰 Estimated Cost</h3>
+<div class="value" id="cost"></div>
+</div>
+
+<div class="card">
+<h3>🌦 Season</h3>
+<div class="value" id="season"></div>
+</div>
+
+<div class="card">
+<h3>🎯 Efficiency Score</h3>
+<div class="value" id="efficiency"></div>
+</div>
+
+</div>
+
+<!-- ENERGY GRAPH -->
+<div class="chart-box">
+<h3>⚡ Industrial Energy Usage Trend</h3>
+<canvas id="energyChart"></canvas>
+</div>
+
+<!-- COST GRAPH -->
+<div class="chart-box">
+<h3>💰 Industrial Cost Comparison</h3>
+<canvas id="costChart"></canvas>
+</div>
+
+<div class="insight" id="insight"></div>
+
+</div>
+
+<script>
+
+/* GET DATA FROM URL OR LOCALSTORAGE */
+
+let params = new URLSearchParams(window.location.search);
+let industryId = params.get("id") || localStorage.getItem("industryId") || "IND1001";
+
+/* AREA MAPPING */
+
+let areaMap = {
+    "IND1001": "Industrial Zone A",
+    "IND1002": "Industrial Zone B",
+    "IND1003": "Industrial Zone C"
+};
+
+let area = areaMap[industryId] || "General Industrial Area";
+
+/* DISPLAY ID + AREA */
+
+document.getElementById("industryId").innerText = industryId;
+document.getElementById("area").innerText = area;
+
+
+/* GET USAGE AND MONTH FROM URL OR LOCALSTORAGE */
+
+let usageRaw = params.get("usage") || localStorage.getItem("industryUsage");
+let current = usageRaw ? parseFloat(usageRaw) : 750;
+
+let monthParam = params.get("month") || localStorage.getItem("industryMonth") || "May";
+let monthMap = {
+    "January":1,"February":2,"March":3,"April":4,"May":5,"June":6,
+    "July":7,"August":8,"September":9,"October":10,"November":11,"December":12
+};
+let month = monthMap[monthParam] || (new Date().getMonth()+1);
+
+/* SEASON */
+
+let season="", factor=1;
+
+if(month>=3 && month<=6){
+    season="Summer";
+    factor=1.25;
+}
+else if(month>=7 && month<=10){
+    season="Monsoon";
+    factor=1.10;
+}
+else{
+    season="Winter";
+    factor=0.95;
+}
+
+/* CALCULATIONS */
+
+let predicted = current * factor;
+let cost = predicted * 8.5;
+
+/* EFFICIENCY */
+
+let efficiency = Math.max(0,100 - (predicted/1000*100)).toFixed(0);
+
+/* DISPLAY */
+
+document.getElementById("current").innerText = current + " kWh";
+document.getElementById("predicted").innerText = predicted.toFixed(1) + " kWh";
+document.getElementById("cost").innerText = "₹" + cost.toFixed(0);
+document.getElementById("season").innerText = season;
+document.getElementById("efficiency").innerText = efficiency + "%";
+
+/* INSIGHT */
+
+let insight = (predicted > 700)
+? "⚠ High industrial consumption! Optimize machinery."
+: "✅ Energy usage is efficient.";
+
+document.getElementById("insight").innerText = insight;
+
+/* MONTHLY DATA */
+
+let baseData = [400, 420, 500, 550, 600, 650, 580, 560, 540, 520, 450, 430];
+let scale = current / 500;
+let monthlyUsage = baseData.map(v => Math.floor(v * scale));
+
+let monthlyCost = monthlyUsage.map(u => u * 8.5);
+
+/* ENERGY GRAPH */
+
+new Chart(document.getElementById("energyChart"),{
+    type:'line',
+    data:{
+        labels:["Jan","Feb","Mar","Apr","May","Jun",
+                "Jul","Aug","Sep","Oct","Nov","Dec"],
+        datasets:[{
+            label:"Energy (kWh)",
+            data:monthlyUsage,
+            borderWidth:3,
+            tension:0.4
+        }]
+    },
+    options:{
+        plugins:{ legend:{labels:{color:'white'}} },
+        scales:{
+            x:{ticks:{color:'white'}},
+            y:{ticks:{color:'white'}}
+        }
+    }
+});
+
+/* COST GRAPH */
+
+new Chart(document.getElementById("costChart"),{
+    type:'bar',
+    data:{
+        labels:["Jan","Feb","Mar","Apr","May","Jun",
+                "Jul","Aug","Sep","Oct","Nov","Dec"],
+        datasets:[{
+            label:"Cost (₹)",
+            data:monthlyCost,
+            borderWidth:2
+        }]
+    },
+    options:{
+        plugins:{ legend:{labels:{color:'white'}} },
+        scales:{
+            x:{ticks:{color:'white'}},
+            y:{ticks:{color:'white'}}
+        }
+    }
+});
+
+</script>
+
+</body>
+</html>

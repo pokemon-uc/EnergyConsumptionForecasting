@@ -1,0 +1,24 @@
+{
+    "HOUSEHOLD": [
+        "Area",
+        "Energy_Consumption_(kWh)",
+        "Month",
+        "Outdoor_Temperature_(?C)",
+        "Season",
+        "Household_Size",
+        "Day",
+        "Year"
+    ],
+    "INDUSTRY": [
+        "site_type",
+        "disco",
+        "active_power_kw",
+        "reactive_power_kvar",
+        "pf",
+        "voltage_ll_v",
+        "current_a",
+        "month",
+        "temperature_c",
+        "Season"
+    ]
+}

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Industry Prediction</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    min-height:100vh;
+    color:white;
+}
+
+.navbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:15px 50px;
+    background: rgba(0,0,0,0.4);
+}
+
+.nav-links a{
+    text-decoration:none;
+    color:white;
+    margin-left:25px;
+}
+
+.container{
+    text-align:center;
+    margin-top:80px;
+}
+
+.card{
+    width:350px;
+    margin:auto;
+    padding:30px;
+    border-radius:15px;
+    background: rgba(0,0,0,0.5);
+}
+
+input, select{
+    width:80%;
+    padding:10px;
+    margin-top:15px;
+    border-radius:8px;
+    border:none;
+}
+
+button{
+    margin-top:20px;
+    padding:10px 20px;
+    border:none;
+    border-radius:8px;
+    background:#00eaff;
+    color:black;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    background:white;
+}
+
+.warning{
+    color:red;
+    font-weight:bold;
+}
+
+.safe{
+    color:lightgreen;
+    font-weight:bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="navbar">
+<h2>⚡ Energy Forecast</h2>
+
+<div class="nav-links">
+<a href="/">Home</a>
+<a href="#">Predict</a>
+<a href="/dashboard/industry">Dashboard</a>
+</div>
+</div>
+
+<div class="container">
+
+<h1>🏭 Industry Energy Prediction</h1>
+
+<div class="card">
+
+<p>Enter Details</p>
+
+<!-- ✅ NEW FIELD -->
+<input type="text" id="industryId" placeholder="Enter Industry ID">
+
+<input type="number" id="usage" placeholder="Enter kWh">
+
+<select id="month">
+<option value="">Select Month</option>
+<option value="0">January</option>
+<option value="1">February</option>
+<option value="2">March</option>
+<option value="3">April</option>
+<option value="4">May</option>
+<option value="5">June</option>
+<option value="6">July</option>
+<option value="7">August</option>
+<option value="8">September</option>
+<option value="9">October</option>
+<option value="10">November</option>
+<option value="11">December</option>
+</select>
+
+<br>
+
+<button onclick="predict()">Predict</button>
+<button onclick="viewIndustryAnalysis()">View Seasonal Analysis</button>
+
+<div id="output"></div>
+
+</div>
+
+</div>
+
+<script>
+
+/* ✅ AREA LOGIC */
+function getIndustryArea(id){
+    if(!id) return "Unknown Area";
+
+    id = id.toUpperCase();
+
+    if(id.startsWith("BLR")) return "Bangalore Industrial Zone";
+    if(id.startsWith("MFG")) return "Manufacturing Zone";
+    if(id.startsWith("IT")) return "IT / Tech Park";
+    if(id.startsWith("RUR")) return "Rural Industry";
+
+    return "General Industrial Area";
+}
+
+function predict(){
+
+    let industryId = document.getElementById("industryId").value;
+    let current = document.getElementById("usage").value;
+    let monthIndex = document.getElementById("month").value;
+
+    if(industryId == "" || current == "" || monthIndex == ""){
+        alert("Please enter all fields");
+        return;
+    }
+
+    let area = getIndustryArea(industryId);
+
+    current = parseFloat(current);
+    monthIndex = parseInt(monthIndex);
+
+    let months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+    let nextMonthIndex = (monthIndex + 1) % 12;
+
+    let currentMonth = months[monthIndex];
+    let nextMonth = months[nextMonthIndex];
+
+    /* SEASON */
+
+    let season = "";
+    let growthFactor = 1;
+
+    if(monthIndex >= 2 && monthIndex <= 5){
+        season = "Summer";
+        growthFactor = 1.25;
+    }
+    else if(monthIndex >= 6 && monthIndex <= 9){
+        season = "Monsoon";
+        growthFactor = 1.10;
+    }
+    else{
+        season = "Winter";
+        growthFactor = 0.95;
+    }
+
+    let predicted = current * growthFactor;
+
+    /* COST */
+
+    let cost = predicted * 8.5;
+
+    let threshold = 700;
+
+    let status = "";
+    let solution = "";
+
+    // Save to localStorage
+    localStorage.setItem("industryId", industryId);
+    localStorage.setItem("industryUsage", current);
+    localStorage.setItem("industryMonth", currentMonth);
+
+    // Call API just to save in DB (fire and forget)
+    fetch("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            model_type: "industry",
+            features: JSON.stringify({industryId: industryId, usage: current, month: currentMonth}),
+            user_id: 1
+        })
+    }).catch(e => console.log(e));
+
+    if(predicted > threshold){
+
+        status = "<span class='warning'>⚠ Limit Exceeded</span>";
+
+        solution = `
+        <ul style="text-align:left;">
+            <li>Optimize machine usage</li>
+            <li>Use non-peak hours</li>
+            <li>Maintain equipment</li>
+            <li>Adopt solar energy</li>
+        </ul>
+        `;
+
+    }else{
+
+        status = "<span class='safe'>✅ Within Limit</span>";
+        solution = "<p>Good energy management 👍</p>";
+    }
+
+    /* OUTPUT */
+
+    document.getElementById("output").innerHTML = `
+    <div style="background:rgba(255,255,255,0.1); padding:15px; border-radius:10px; margin-top:20px;">
+        <p><b>🏭 Industry ID:</b> ${industryId}</p>
+        <p><b>📍 Area:</b> ${area}</p>
+        <p><b>Current Month:</b> ${currentMonth}</p>
+        <p><b>Next Month:</b> ${nextMonth}</p>
+        <p><b>Season:</b> ${season}</p>
+        <p><b>Predicted Usage:</b> ${predicted.toFixed(2)} kWh</p>
+        <p><b>Estimated Cost:</b> ₹${cost.toFixed(2)}</p>
+        <p><b>Threshold:</b> ${threshold} kWh</p>
+        <p>${status}</p>
+        ${solution}
+    </div>
+    `;
+}
+
+function viewIndustryAnalysis(){
+    let usage = document.getElementById("usage").value;
+    let month = document.getElementById("month").value;
+
+    const months = ["January","February","March","April","May","June",
+                    "July","August","September","October","November","December"];
+
+    let monthName = months[month];
+
+    window.location.href =
+        `/predict/industry_season?usage=${usage}&month=${monthName}`;
+}
+
+</script>
+
+</body>
+</html>

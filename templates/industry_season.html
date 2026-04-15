@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Industry Seasonal Analysis</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+    margin:0;
+    font-family:'Segoe UI', sans-serif;
+    background: linear-gradient(135deg,#141e30,#243b55);
+    color:white;
+}
+
+.container{
+    text-align:center;
+    margin-top:50px;
+}
+
+.card{
+    width:750px;
+    margin:auto;
+    padding:25px;
+    border-radius:15px;
+    background: rgba(0,0,0,0.5);
+}
+
+button{
+    margin-top:25px;
+    padding:10px 20px;
+    border:none;
+    border-radius:8px;
+    background:#00eaff;
+    color:black;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    background:white;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1 id="title">🏭 Industry Seasonal Analysis</h1>
+
+<div class="card">
+<canvas id="chart"></canvas>
+</div>
+
+<button onclick="goBack()">⬅ Back to prediction </button>
+
+</div>
+
+<script>
+
+/* GET INPUT */
+
+let params = new URLSearchParams(window.location.search);
+let usage = parseFloat(params.get("usage"));
+let month = params.get("month");
+
+if(!usage) usage = 500;
+if(!month) month = "May";
+
+/* MONTH MAP */
+
+const monthMap = {
+    "January":1,"February":2,"March":3,"April":4,"May":5,"June":6,
+    "July":7,"August":8,"September":9,"October":10,"November":11,"December":12
+};
+
+let m = monthMap[month] || 5;
+
+/* DETERMINE SEASON */
+
+let season = "";
+
+if(m>=3 && m<=6) season="Summer";
+else if(m>=7 && m<=10) season="Monsoon";
+else season="Winter";
+
+/* TITLE */
+
+document.getElementById("title").innerText =
+`🏭 ${season} Industry Energy Analysis`;
+
+/* BASE DATA */
+
+let baseData = [
+400,420,   // Jan Feb
+500,550,600,650,  // Mar-Jun
+580,560,540,520,  // Jul-Oct
+450,430    // Nov Dec
+];
+
+/* SCALE */
+
+let scaleFactor = usage / 500;
+let data = baseData.map(x => x * scaleFactor);
+
+/* LIMIT RANGE */
+
+data = data.map(x => Math.min(2000, Math.max(300, x)));
+
+/* CREATE FULL YEAR DATA WITH NULLS */
+
+let finalData = data.map((val,i)=>{
+
+    if(season === "Winter"){
+        return (i<=1 || i>=10) ? val : null;
+    }
+
+    else if(season === "Summer"){
+        return (i>=2 && i<=5) ? val : null;
+    }
+
+    else if(season === "Monsoon"){
+        return (i>=6 && i<=9) ? val : null;
+    }
+
+});
+
+/* DRAW GRAPH */
+
+new Chart(document.getElementById("chart"),{
+    type:'line',
+    data:{
+        labels:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
+        datasets:[
+            {
+                label:season + " Usage",
+                data:finalData,
+                borderColor:'#00eaff',
+                borderWidth:3,
+                tension:0.4
+            }
+        ]
+    },
+
+    options:{
+        plugins:{
+            legend:{labels:{color:'white'}},
+
+            tooltip:{
+                callbacks:{
+                    label:function(context){
+                        let val = context.raw;
+                        if(val === null) return "";
+
+                        let cost = val * 8.50;
+
+                        return `Usage: ${val.toFixed(0)} kWh | ₹${cost.toFixed(0)}`;
+                    }
+                }
+            }
+        },
+
+        scales:{
+            x:{ticks:{color:'white'}},
+            y:{
+                min:300,
+                max:2000,
+                ticks:{color:'white'}
+            }
+        }
+    }
+});
+
+/* BACK */
+
+function goBack(){
+    window.location.href = "/predict/industry";
+}
+
+</script>
+
+</body>
+</html>

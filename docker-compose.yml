@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - DATABASE_URL=postgresql://msrit_user:msrit_password@db:5432/msrit_db
+      - SECRET_KEY=your-production-secret-key
+    depends_on:
+      - db
+    volumes:
+      - ./app:/app/app
+      - ./ml_models:/app/ml_models
+    command: gunicorn -w 4 -b 0.0.0.0:5000 run:app
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=msrit_user
+      - POSTGRES_PASSWORD=msrit_password
+      - POSTGRES_DB=msrit_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+volumes:
+  postgres_data:

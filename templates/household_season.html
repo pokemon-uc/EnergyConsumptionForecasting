@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Household Seasonal Analysis</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+    margin:0;
+    font-family:'Segoe UI', sans-serif;
+    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    color:white;
+}
+
+.navbar{
+    display:flex;
+    justify-content:space-between;
+    padding:15px 50px;
+    background: rgba(0,0,0,0.4);
+}
+
+.container{
+    text-align:center;
+    margin-top:50px;
+}
+
+.card{
+    width:750px;
+    margin:auto;
+    padding:25px;
+    border-radius:15px;
+    background: rgba(0,0,0,0.5);
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="navbar">
+<h2>⚡ Energy Forecast</h2>
+</div>
+
+<div class="container">
+
+<h1 id="title">📈 Seasonal Analysis</h1>
+
+<div class="card">
+<canvas id="chart"></canvas>
+</div>
+<button onclick="goBack()" style="
+    margin-top:25px;
+    padding:10px 20px;
+    border:none;
+    border-radius:8px;
+    background:#00eaff;
+    color:black;
+    font-weight:bold;
+    cursor:pointer;
+">
+    ⬅ Back to Prediction
+</button>
+<script>
+function goBack(){
+    window.location.href = "/predict/household";
+}
+</script>
+</div>
+
+<script>
+
+/* GET INPUT FROM PREVIOUS PAGE */
+
+let params = new URLSearchParams(window.location.search);
+let usage = parseFloat(params.get("usage"));
+let month = params.get("month");
+
+/* DEFAULT VALUES */
+
+if(!usage) usage = 150;
+if(!month) month = "May";
+
+/* DETERMINE SEASON */
+
+/* CONVERT MONTH TO NUMBER */
+
+const monthMap = {
+    "January":1,"February":2,"March":3,"April":4,"May":5,"June":6,
+    "July":7,"August":8,"September":9,"October":10,"November":11,"December":12
+};
+
+let monthNum = monthMap[month] || 5; // default May
+
+/* DETERMINE SEASON */
+
+let season = "";
+
+if(monthNum >= 3 && monthNum <= 6){
+    season = "Summer";
+}
+else if(monthNum >= 7 && monthNum <= 10){
+    season = "Monsoon";
+}
+else{
+    season = "Winter";
+}
+
+/* UPDATE TITLE */
+
+document.getElementById("title").innerText =
+`📈 ${season} Season Energy Analysis`;
+
+/* BASE DATA (REALISTIC HOUSEHOLD PATTERN) */
+
+let baseData = [
+120,130,   // Winter
+160,180,200,220,  // Summer
+190,180,170,160,  // Monsoon
+140,130    // Winter
+];
+
+/* SCALE DATA */
+
+let scaleFactor = usage / 150;
+let data = baseData.map(x => x * scaleFactor);
+
+/* LIMIT RANGE 100–500 */
+
+data = data.map(x => Math.min(500, Math.max(100, x)));
+
+/* MONTH LABELS */
+
+let months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+/* FILTER ONLY SELECTED SEASON */
+
+let filteredData = data.map((val,i)=>{
+
+    if(season==="Winter" && (i<=1 || i>=10)) return val;
+    if(season==="Summer" && (i>=2 && i<=5)) return val;
+    if(season==="Monsoon" && (i>=6 && i<=9)) return val;
+
+    return null;
+});
+
+/* DRAW GRAPH */
+
+new Chart(document.getElementById("chart"),{
+    type:'line',
+    data:{
+        labels:months,
+        datasets:[
+            {
+                label: season + " Energy Usage",
+                data: filteredData,
+                borderWidth:3,
+                tension:0.4
+            }
+        ]
+    },
+
+    options:{
+        plugins:{
+            legend:{labels:{color:'white'}},
+
+            tooltip:{
+                callbacks:{
+                    label:function(context){
+
+                        let val = context.raw;
+                        let cost = val * 5.80;
+
+                        let status = (val > 200)
+                            ? "⚠ Above Limit"
+                            : "✅ Below Limit";
+
+                        return `Usage: ${val.toFixed(0)} kWh | ₹${cost.toFixed(0)} | ${status}`;
+                    }
+                }
+            }
+        },
+
+        scales:{
+            x:{ticks:{color:'white'}},
+            y:{
+                min:100,
+                max:500,
+                ticks:{color:'white'}
+            }
+        }
+    }
+});
+
+</script>
+
+</body>
+</html>
